@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><style>body{margin:0;background:#f0eee9;font-family:Helvetica,Arial,system-ui,sans-serif}a{color:#b25a1f;text-decoration:none}a:hover{color:#8a4416}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 system-ui,sans-serif;color:#1a1a1a}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 system-ui,sans-serif;color:rgba(0,0,0,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.08);overflow:hidden}.dv-opt:target .dv-oid{background:#2a78d6;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+
+<section class="dv-turn" id="t1" data-screen-label="Turn 1 — three popup directions">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Chrome extension popup — 3 directions (all fully interactive: search, add, remove, toggle)</span></div>
+<div class="dv-opts">
+
+<!-- ============ 1a Ledger ============ -->
+<div class="dv-opt" id="1a" data-screen-label="1a Ledger">
+  <div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Ledger — quiet list, big numerals</div>
+  <div class="dv-card" style="width: 340px; background: #fdfcfa;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 16px;">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #1f1c18;">World Clock</div>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <div style="display: flex; gap: 4px; background: #efeae3; border-radius: 7px; padding: 2px;">
+          <button onClick="{{ setList }}" title="List view" style="{{ viewStyleList }}">☰</button>
+          <button onClick="{{ setTiles }}" title="Tile view" style="{{ viewStyleTiles }}">▦</button>
+        </div>
+        <div style="display: flex; gap: 4px; background: #efeae3; border-radius: 7px; padding: 2px;">
+          <button onClick="{{ set12 }}" style="{{ segStyleA12 }}">12h</button>
+          <button onClick="{{ set24 }}" style="{{ segStyleA24 }}">24h</button>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 0 16px 8px 16px; position: relative;">
+      <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search city to add…" style="width: 100%; box-sizing: border-box; border: 1px solid #e4ddd3; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #1f1c18; background: #fff; outline: none;" style-focus="border: 1px solid #d97a33;"></input>
+      <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 16px; right: 16px; top: 38px; background: #fff; border: 1px solid #e4ddd3; border-radius: 8px; box-shadow: 0 8px 20px rgba(31,28,24,0.12); z-index: 20; overflow: hidden;">
+          <sc-for list="{{ results }}" as="r" hint-placeholder-count="0">
+            <div onClick="{{ r.add }}" style="display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; cursor: pointer; gap: 8px;" style-hover="background: #faf3ec;">
+              <span style="font-size: 12px; font-weight: 600; color: #1f1c18;">{{ r.city }}</span>
+              <span style="font-size: 10.5px; color: #97897a;">{{ r.country }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{ isTiles }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 16px 14px 16px;">
+        <sc-for list="{{ zones }}" as="z" hint-placeholder-count="6">
+          <div style="background: #fff; border: 1px solid #eee7dc; border-radius: 10px; padding: 11px 12px 9px 12px; display: flex; flex-direction: column; gap: 5px;" style-hover="border: 1px solid #e3c9ae;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+              <span style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <span style="width: 7px; height: 7px; border-radius: 50%; flex: none; background: {{ z.dotColor }};"></span>
+                <span style="font-size: 11.5px; font-weight: 600; color: #1f1c18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ z.city }}</span>
+              </span>
+              <button onClick="{{ z.remove }}" title="Remove" style="border: none; background: none; color: #cbc0b1; font-size: 13px; cursor: pointer; padding: 0; line-height: 1; flex: none;" style-hover="color: #b2431e;">×</button>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 3px;">
+              <span style="font-family: ui-monospace, Menlo, monospace; font-size: 19px; font-weight: 500; color: #1f1c18; font-variant-numeric: tabular-nums;">{{ z.time }}</span>
+              <span style="font-size: 9.5px; font-weight: 700; color: #d97a33;">{{ z.mer }}</span>
+            </div>
+            <span style="font-size: 9.5px; color: #97897a;">{{ z.rel }} · {{ z.dayLabel }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column;">
+      <sc-for list="{{ zones }}" as="z" hint-placeholder-count="6">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-top: 1px solid #f1ece4;" style-hover="background: #faf7f2;">
+          <span style="width: 8px; height: 8px; border-radius: 50%; flex: none; background: {{ z.dotColor }};"></span>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;">
+            <span style="font-size: 13px; font-weight: 600; color: #1f1c18;">{{ z.city }}</span>
+            <span style="font-size: 10.5px; color: #97897a;">{{ z.rel }} · {{ z.dayLabel }}</span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 3px;">
+            <span style="font-family: ui-monospace, Menlo, monospace; font-size: 21px; font-weight: 500; color: #1f1c18; font-variant-numeric: tabular-nums;">{{ z.time }}</span>
+            <span style="font-size: 10px; font-weight: 700; color: #d97a33;">{{ z.mer }}</span>
+          </div>
+          <button onClick="{{ z.remove }}" title="Remove" style="border: none; background: none; color: #cbc0b1; font-size: 14px; cursor: pointer; padding: 2px 4px; line-height: 1;" style-hover="color: #b2431e;">×</button>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+    <div style="padding: 9px 16px; border-top: 1px solid #f1ece4; font-size: 10.5px; color: #97897a; display: flex; justify-content: space-between;">
+      <span>{{ localLine }}</span><span style="color: #d97a33; font-weight: 600;">{{ zoneCount }} zones</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 1b Nightboard ============ -->
+<div class="dv-opt" id="1b" data-screen-label="1b Nightboard">
+  <div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Nightboard — dark, glanceable tiles</div>
+  <div class="dv-card" style="width: 340px; background: #1c1a17; border: 1px solid #2b2823;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 12px 16px;">
+      <div style="font-size: 13px; font-weight: 700; color: #f4efe7; letter-spacing: 0.02em;">Zones</div>
+      <div style="display: flex; gap: 4px; background: #2b2823; border-radius: 7px; padding: 2px;">
+        <button onClick="{{ set12 }}" style="{{ segStyleB12 }}">12h</button>
+        <button onClick="{{ set24 }}" style="{{ segStyleB24 }}">24h</button>
+      </div>
+    </div>
+    <div style="padding: 0 16px 12px 16px; position: relative;">
+      <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Add a city…" style="width: 100%; box-sizing: border-box; border: 1px solid #38342d; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #f4efe7; background: #242119; outline: none;" style-focus="border: 1px solid #e08a3c;"></input>
+      <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 16px; right: 16px; top: 38px; background: #242119; border: 1px solid #38342d; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); z-index: 20; overflow: hidden;">
+          <sc-for list="{{ results }}" as="r" hint-placeholder-count="0">
+            <div onClick="{{ r.add }}" style="display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; cursor: pointer; gap: 8px;" style-hover="background: #33291c;">
+              <span style="font-size: 12px; font-weight: 600; color: #f4efe7;">{{ r.city }}</span>
+              <span style="font-size: 10.5px; color: #8d8375;">{{ r.country }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px 16px;">
+      <sc-for list="{{ zones }}" as="z" hint-placeholder-count="6">
+        <div style="position: relative; background: {{ z.tileBg }}; border: 1px solid #38342d; border-radius: 10px; padding: 12px 12px 10px 12px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+            <span style="font-size: 11.5px; font-weight: 600; color: #f4efe7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ z.city }}</span>
+            <button onClick="{{ z.remove }}" title="Remove" style="border: none; background: none; color: #6b6357; font-size: 13px; cursor: pointer; padding: 0; line-height: 1; flex: none;" style-hover="color: #e08a3c;">×</button>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 3px;">
+            <span style="font-family: ui-monospace, Menlo, monospace; font-size: 19px; font-weight: 500; color: #ffffff; font-variant-numeric: tabular-nums;">{{ z.time }}</span>
+            <span style="font-size: 9.5px; font-weight: 700; color: #e08a3c;">{{ z.mer }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 9.5px; color: #8d8375;">{{ z.rel }}</span>
+            <span style="font-size: 9.5px; font-weight: 600; color: {{ z.dotColor }};">{{ z.dayLabel }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 1c Daylight ============ -->
+<div class="dv-opt" id="1c" data-screen-label="1c Daylight bars">
+  <div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Daylight — 24h bar shows where each zone is in its day</div>
+  <div class="dv-card" style="width: 340px; background: #ffffff;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 16px;">
+      <div style="font-size: 13px; font-weight: 700; color: #221f1a;">Time Zones</div>
+      <div style="display: flex; gap: 4px; background: #f1ede6; border-radius: 7px; padding: 2px;">
+        <button onClick="{{ set12 }}" style="{{ segStyleA12 }}">12h</button>
+        <button onClick="{{ set24 }}" style="{{ segStyleA24 }}">24h</button>
+      </div>
+    </div>
+    <div style="padding: 0 16px 6px 16px; position: relative;">
+      <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search city to add…" style="width: 100%; box-sizing: border-box; border: 1px solid #e7e1d7; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #221f1a; background: #fbfaf7; outline: none;" style-focus="border: 1px solid #d97a33;"></input>
+      <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 16px; right: 16px; top: 38px; background: #fff; border: 1px solid #e7e1d7; border-radius: 8px; box-shadow: 0 8px 20px rgba(34,31,26,0.12); z-index: 20; overflow: hidden;">
+          <sc-for list="{{ results }}" as="r" hint-placeholder-count="0">
+            <div onClick="{{ r.add }}" style="display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; cursor: pointer; gap: 8px;" style-hover="background: #faf3ec;">
+              <span style="font-size: 12px; font-weight: 600; color: #221f1a;">{{ r.city }}</span>
+              <span style="font-size: 10.5px; color: #9a8f80;">{{ r.country }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display: flex; flex-direction: column; padding-bottom: 8px;">
+      <sc-for list="{{ zones }}" as="z" hint-placeholder-count="6">
+        <div style="padding: 10px 16px 11px 16px; border-top: 1px solid #f2eee7; display: flex; flex-direction: column; gap: 7px;" style-hover="background: #fbf8f3;">
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 13px; font-weight: 600; color: #221f1a; flex: 1;">{{ z.city }}</span>
+            <span style="font-family: ui-monospace, Menlo, monospace; font-size: 16px; font-weight: 600; color: #221f1a; font-variant-numeric: tabular-nums;">{{ z.time }}</span>
+            <span style="font-size: 9.5px; font-weight: 700; color: #d97a33;">{{ z.mer }}</span>
+            <button onClick="{{ z.remove }}" title="Remove" style="border: none; background: none; color: #cfc6b8; font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1;" style-hover="color: #b2431e;">×</button>
+          </div>
+          <div style="position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: linear-gradient(90deg, #3b4160 0%, #3b4160 22%, #e9b45c 28%, #f6d98a 50%, #e9b45c 72%, #3b4160 78%, #3b4160 100%);">
+            <span style="position: absolute; top: 0; bottom: 0; width: 2px; background: #221f1a; left: {{ z.dayPct }};"></span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 9px; color: #9a8f80;">
+            <span>{{ z.rel }}</span><span>{{ z.dayLabel }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+</div>
+<p class="dv-next">Try next: "polish <a class="dv-oid" href="#1a">1a</a> as the final popup" · "make <a class="dv-oid" href="#1c">1c</a> dark like <a class="dv-oid" href="#1b">1b</a>" · "add a meeting-planner time slider"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    fmt12: true,
+    view: 'list',
+    query: '',
+    zones: [
+      { city: 'Mumbai', country: 'India', tz: 'Asia/Kolkata' },
+      { city: 'San Francisco', country: 'USA', tz: 'America/Los_Angeles' },
+      { city: 'New York', country: 'USA', tz: 'America/New_York' },
+      { city: 'London', country: 'UK', tz: 'Europe/London' },
+      { city: 'Tokyo', country: 'Japan', tz: 'Asia/Tokyo' },
+      { city: 'Sydney', country: 'Australia', tz: 'Australia/Sydney' }
+    ]
+  };
+
+  cities = [
+    { city: 'Mumbai', country: 'India', tz: 'Asia/Kolkata' },
+    { city: 'Delhi', country: 'India', tz: 'Asia/Kolkata' },
+    { city: 'Bengaluru', country: 'India', tz: 'Asia/Kolkata' },
+    { city: 'San Francisco', country: 'USA', tz: 'America/Los_Angeles' },
+    { city: 'Los Angeles', country: 'USA', tz: 'America/Los_Angeles' },
+    { city: 'Seattle', country: 'USA', tz: 'America/Los_Angeles' },
+    { city: 'Denver', country: 'USA', tz: 'America/Denver' },
+    { city: 'Chicago', country: 'USA', tz: 'America/Chicago' },
+    { city: 'New York', country: 'USA', tz: 'America/New_York' },
+    { city: 'Toronto', country: 'Canada', tz: 'America/Toronto' },
+    { city: 'São Paulo', country: 'Brazil', tz: 'America/Sao_Paulo' },
+    { city: 'London', country: 'UK', tz: 'Europe/London' },
+    { city: 'Paris', country: 'France', tz: 'Europe/Paris' },
+    { city: 'Berlin', country: 'Germany', tz: 'Europe/Berlin' },
+    { city: 'Amsterdam', country: 'Netherlands', tz: 'Europe/Amsterdam' },
+    { city: 'Moscow', country: 'Russia', tz: 'Europe/Moscow' },
+    { city: 'Dubai', country: 'UAE', tz: 'Asia/Dubai' },
+    { city: 'Karachi', country: 'Pakistan', tz: 'Asia/Karachi' },
+    { city: 'Dhaka', country: 'Bangladesh', tz: 'Asia/Dhaka' },
+    { city: 'Singapore', country: 'Singapore', tz: 'Asia/Singapore' },
+    { city: 'Hong Kong', country: 'China', tz: 'Asia/Hong_Kong' },
+    { city: 'Shanghai', country: 'China', tz: 'Asia/Shanghai' },
+    { city: 'Seoul', country: 'South Korea', tz: 'Asia/Seoul' },
+    { city: 'Tokyo', country: 'Japan', tz: 'Asia/Tokyo' },
+    { city: 'Sydney', country: 'Australia', tz: 'Australia/Sydney' },
+    { city: 'Melbourne', country: 'Australia', tz: 'Australia/Melbourne' },
+    { city: 'Auckland', country: 'New Zealand', tz: 'Pacific/Auckland' },
+    { city: 'Honolulu', country: 'USA', tz: 'Pacific/Honolulu' },
+    { city: 'Anchorage', country: 'USA', tz: 'America/Anchorage' },
+    { city: 'Mexico City', country: 'Mexico', tz: 'America/Mexico_City' },
+    { city: 'Lagos', country: 'Nigeria', tz: 'Africa/Lagos' },
+    { city: 'Nairobi', country: 'Kenya', tz: 'Africa/Nairobi' },
+    { city: 'Johannesburg', country: 'South Africa', tz: 'Africa/Johannesburg' },
+    { city: 'Istanbul', country: 'Turkey', tz: 'Europe/Istanbul' }
+  ];
+
+  componentDidMount() {
+    this.timer = setInterval(() => this.forceUpdate(), 1000);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+
+  zoneOffsetMin(tz, now) {
+    const loc = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+    const here = new Date(now.toLocaleString('en-US'));
+    return Math.round((loc - here) / 60000 / 5) * 5;
+  }
+
+  relLabel(diff) {
+    if (diff === 0) return 'Same as you';
+    const sign = diff > 0 ? '+' : '−';
+    const a = Math.abs(diff);
+    const h = Math.floor(a / 60), m = a % 60;
+    return sign + h + (m ? ':' + String(m).padStart(2, '0') : '') + 'h';
+  }
+
+  segStyle(active, dark) {
+    const base = {
+      border: 'none', borderRadius: '5px', padding: '3px 8px', fontSize: '10.5px',
+      fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+      background: active ? (dark ? '#e08a3c' : '#d97a33') : 'transparent',
+      color: active ? '#fff' : (dark ? '#8d8375' : '#97897a')
+    };
+    return base;
+  }
+
+  renderVals() {
+    const now = new Date();
+    const fmt12 = this.state.fmt12;
+    const q = this.state.query.trim().toLowerCase();
+
+    const zones = this.state.zones.map((z, i) => {
+      const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: z.tz, hour: 'numeric', minute: '2-digit', hour12: fmt12 });
+      const raw = timeFmt.format(now);
+      let time = raw, mer = '';
+      if (fmt12) {
+        const m = raw.match(/^(.*?)\s*(AM|PM)$/i);
+        if (m) { time = m[1]; mer = m[2]; }
+      }
+      const h24 = parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: z.tz, hour: '2-digit', hourCycle: 'h23' }).format(now), 10);
+      const min = parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: z.tz, minute: 'numeric' }).format(now), 10);
+      const isDay = h24 >= 6 && h24 < 18;
+      const diff = this.zoneOffsetMin(z.tz, now);
+      return {
+        city: z.city, time, mer,
+        rel: this.relLabel(diff),
+        dayLabel: isDay ? 'Day' : 'Night',
+        dotColor: isDay ? '#e0a13c' : '#7d84c9',
+        tileBg: isDay ? '#2a2419' : '#211f28',
+        dayPct: ((h24 * 60 + min) / 1440 * 100).toFixed(1) + '%',
+        remove: () => this.setState(s => ({ zones: s.zones.filter((_, j) => j !== i) }))
+      };
+    });
+
+    const have = new Set(this.state.zones.map(z => z.city));
+    const results = q ? this.cities
+      .filter(c => !have.has(c.city) && (c.city.toLowerCase().includes(q) || c.country.toLowerCase().includes(q)))
+      .slice(0, 5)
+      .map(c => ({
+        city: c.city, country: c.country,
+        add: () => this.setState(s => ({ zones: [...s.zones, c], query: '' }))
+      })) : [];
+
+    const localTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: fmt12 }).format(now);
+
+    return {
+      zones,
+      results,
+      hasResults: results.length > 0,
+      query: this.state.query,
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      isList: this.state.view === 'list',
+      isTiles: this.state.view === 'tiles',
+      setList: () => this.setState({ view: 'list' }),
+      setTiles: () => this.setState({ view: 'tiles' }),
+      viewStyleList: this.segStyle(this.state.view === 'list', false),
+      viewStyleTiles: this.segStyle(this.state.view === 'tiles', false),
+      set12: () => this.setState({ fmt12: true }),
+      set24: () => this.setState({ fmt12: false }),
+      segStyleA12: this.segStyle(fmt12, false),
+      segStyleA24: this.segStyle(!fmt12, false),
+      segStyleB12: this.segStyle(fmt12, true),
+      segStyleB24: this.segStyle(!fmt12, true),
+      localLine: 'Local · ' + localTime,
+      zoneCount: zones.length
+    };
+  }
+}
+</script>
+</body>
+</html>

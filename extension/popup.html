@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World Clock</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="header">
+  <h1 class="title">World Clock</h1>
+  <div class="controls">
+    <div class="seg">
+      <button id="btn-list" class="seg-btn" type="button" title="List view" aria-label="List view">
+        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1.5 2.5h9M1.5 6h9M1.5 9.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-tiles" class="seg-btn" type="button" title="Tile view" aria-label="Tile view">
+        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4.3" height="4.3" rx="1"/><rect x="6.7" y="1" width="4.3" height="4.3" rx="1"/><rect x="1" y="6.7" width="4.3" height="4.3" rx="1"/><rect x="6.7" y="6.7" width="4.3" height="4.3" rx="1"/></g></svg>
+      </button>
+    </div>
+    <div class="seg">
+      <button id="btn-12h" class="seg-btn" type="button">12h</button>
+      <button id="btn-24h" class="seg-btn" type="button">24h</button>
+    </div>
+  </div>
+</header>
+
+<div class="search">
+  <input id="search-input" type="text" placeholder="Search city to add…" autocomplete="off" spellcheck="false">
+  <div id="results" class="results" hidden></div>
+</div>
+
+<div id="zones-list" class="zone-list"></div>
+<div id="zones-tiles" class="zone-tiles" hidden></div>
+
+<footer class="footer">
+  <span id="local-line"></span>
+  <span id="zone-count" class="count"></span>
+</footer>
+
+<script src="popup.js"></script>
+</body>
+</html>
