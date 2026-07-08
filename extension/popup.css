@@ -150,6 +150,16 @@ body {
   background: #faf7f2;
 }
 
+.zone-list .row {
+  cursor: grab;
+  user-select: none;
+}
+
+.row.dragging {
+  opacity: 0.45;
+  background: #faf7f2;
+}
+
 .dot {
   width: 8px;
   height: 8px;

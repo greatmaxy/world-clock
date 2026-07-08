@@ -172,6 +172,8 @@ function makeRemoveButton(index, className) {
 function buildRow(zone, index) {
   const row = document.createElement('div');
   row.className = 'row';
+  row.draggable = true;
+  row.dataset.index = index;
 
   const dot = document.createElement('span');
   dot.className = 'dot';
@@ -356,6 +358,46 @@ function setFmt12(fmt12) {
   renderControls();
   updateTimes();
 }
+
+// Drag-to-reorder (list view). While dragging, the row is moved live in
+// the DOM as the pointer crosses row midpoints; on drop the new order is
+// read back from the DOM (via data-index) into state and persisted.
+let dragRow = null;
+
+els.list.addEventListener('dragstart', (e) => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  dragRow = row;
+  row.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', row.dataset.index);
+});
+
+els.list.addEventListener('dragover', (e) => {
+  if (!dragRow) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const row = e.target.closest('.row');
+  if (!row || row === dragRow) return;
+  const rect = row.getBoundingClientRect();
+  const after = e.clientY > rect.top + rect.height / 2;
+  els.list.insertBefore(dragRow, after ? row.nextSibling : row);
+});
+
+els.list.addEventListener('drop', (e) => e.preventDefault());
+
+els.list.addEventListener('dragend', () => {
+  if (!dragRow) return;
+  dragRow.classList.remove('dragging');
+  dragRow = null;
+  const order = [...els.list.querySelectorAll('.row')]
+    .map((r) => Number(r.dataset.index));
+  if (order.some((v, i) => v !== i)) {
+    state.zones = order.map((i) => state.zones[i]);
+    save();
+  }
+  renderZones();
+});
 
 els.btnList.addEventListener('click', () => setView('list'));
 els.btnTiles.addEventListener('click', () => setView('tiles'));
