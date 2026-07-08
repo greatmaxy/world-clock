@@ -173,10 +173,25 @@ body {
   flex: 1;
 }
 
+.city-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
 .city-name {
   font-size: 13px;
   font-weight: 600;
   color: #1f1c18;
+}
+
+.city-abbr {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #97897a;
+  letter-spacing: 0.03em;
+  flex: none;
 }
 
 .meta {
@@ -268,6 +283,10 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tile .city-abbr {
+  font-size: 8.5px;
 }
 
 .tile .remove {

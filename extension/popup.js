@@ -35,7 +35,9 @@ const CITIES = [
   { city: 'Lagos', country: 'Nigeria', tz: 'Africa/Lagos' },
   { city: 'Nairobi', country: 'Kenya', tz: 'Africa/Nairobi' },
   { city: 'Johannesburg', country: 'South Africa', tz: 'Africa/Johannesburg' },
-  { city: 'Istanbul', country: 'Turkey', tz: 'Europe/Istanbul' }
+  { city: 'Istanbul', country: 'Turkey', tz: 'Europe/Istanbul' },
+  { city: 'UTC', country: 'Coordinated Universal Time', tz: 'UTC' },
+  { city: 'GMT', country: 'Greenwich Mean Time', tz: 'Etc/GMT' }
 ];
 
 const DEFAULT_ZONES = [
@@ -90,6 +92,29 @@ const els = {
 // Refs into the rendered rows/tiles so the 1s tick can update text in
 // place without rebuilding the DOM (keeps hover states stable).
 let zoneEls = [];
+
+// Short timezone name for a zone, e.g. "IST", "PDT", "GMT+2", "UTC".
+// Cached per popup open — cheap enough and abbreviations only change
+// on DST boundaries.
+const abbrCache = new Map();
+function tzAbbr(tz) {
+  if (!abbrCache.has(tz)) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, timeZoneName: 'short'
+    }).formatToParts(new Date());
+    const name = parts.find((p) => p.type === 'timeZoneName');
+    abbrCache.set(tz, name ? name.value : '');
+  }
+  return abbrCache.get(tz);
+}
+
+// Abbreviation for display next to a city — empty when it would be
+// redundant (entry is itself a timezone designator like UTC or GMT).
+function displayAbbr(entry) {
+  if (entry.tz === 'UTC' || entry.tz.startsWith('Etc/')) return '';
+  const abbr = tzAbbr(entry.tz);
+  return abbr === entry.city ? '' : abbr;
+}
 
 function zoneOffsetMin(tz, now) {
   const loc = new Date(now.toLocaleString('en-US', { timeZone: tz }));
@@ -153,12 +178,17 @@ function buildRow(zone, index) {
 
   const block = document.createElement('div');
   block.className = 'city-block';
+  const nameLine = document.createElement('span');
+  nameLine.className = 'city-line';
   const name = document.createElement('span');
   name.className = 'city-name';
   name.textContent = zone.city;
+  const abbr = document.createElement('span');
+  abbr.className = 'city-abbr';
+  nameLine.append(name, abbr);
   const meta = document.createElement('span');
   meta.className = 'meta';
-  block.append(name, meta);
+  block.append(nameLine, meta);
 
   const timeBlock = document.createElement('div');
   timeBlock.className = 'time-block';
@@ -169,7 +199,7 @@ function buildRow(zone, index) {
   timeBlock.append(time, mer);
 
   row.append(dot, block, timeBlock, makeRemoveButton(index, 'remove'));
-  return { root: row, dot, meta, time, mer };
+  return { root: row, dot, meta, time, mer, abbr };
 }
 
 function buildTile(zone, index) {
@@ -185,7 +215,9 @@ function buildTile(zone, index) {
   const name = document.createElement('span');
   name.className = 'tile-city';
   name.textContent = zone.city;
-  cityWrap.append(dot, name);
+  const abbr = document.createElement('span');
+  abbr.className = 'city-abbr';
+  cityWrap.append(dot, name, abbr);
   top.append(cityWrap, makeRemoveButton(index, 'remove'));
 
   const timeBlock = document.createElement('div');
@@ -200,7 +232,7 @@ function buildTile(zone, index) {
   meta.className = 'meta';
 
   tile.append(top, timeBlock, meta);
-  return { root: tile, dot, meta, time, mer };
+  return { root: tile, dot, meta, time, mer, abbr };
 }
 
 function renderZones() {
@@ -227,6 +259,7 @@ function updateTimes() {
     const info = zoneInfo(zone.tz, now);
     el.time.textContent = info.time;
     el.mer.textContent = info.mer;
+    el.abbr.textContent = displayAbbr(zone);
     el.meta.textContent = info.rel + ' · ' + (info.isDay ? 'Day' : 'Night');
     el.dot.classList.toggle('day', info.isDay);
     el.dot.classList.toggle('night', !info.isDay);
@@ -254,6 +287,31 @@ function addZone(city) {
   renderResults();
 }
 
+// Match against city, timezone abbreviation (UTC, IST, PDT…), country,
+// and the IANA zone id. City/abbreviation prefix matches rank first so
+// e.g. "GMT" surfaces the GMT entry above zones whose offset name
+// merely contains "GMT+…".
+function searchCatalog(q) {
+  const have = new Set(state.zones.map((z) => z.city));
+  const scored = [];
+  for (const c of CITIES) {
+    if (have.has(c.city)) continue;
+    const city = c.city.toLowerCase();
+    const abbr = tzAbbr(c.tz).toLowerCase();
+    const country = c.country.toLowerCase();
+    const iana = c.tz.toLowerCase().replace(/[_/]/g, ' ');
+    let rank;
+    if (city === q || abbr === q) rank = 0;
+    else if (city.startsWith(q) || abbr.startsWith(q)) rank = 1;
+    else if (city.includes(q) || abbr.includes(q)) rank = 2;
+    else if (country.includes(q) || iana.includes(q)) rank = 3;
+    else continue;
+    scored.push({ rank, c });
+  }
+  scored.sort((a, b) => a.rank - b.rank);
+  return scored.slice(0, 5).map((s) => s.c);
+}
+
 function renderResults() {
   const q = state.query.trim().toLowerCase();
   els.results.textContent = '';
@@ -261,11 +319,7 @@ function renderResults() {
     els.results.hidden = true;
     return;
   }
-  const have = new Set(state.zones.map((z) => z.city));
-  const matches = CITIES
-    .filter((c) => !have.has(c.city) &&
-      (c.city.toLowerCase().includes(q) || c.country.toLowerCase().includes(q)))
-    .slice(0, 5);
+  const matches = searchCatalog(q);
   if (matches.length === 0) {
     els.results.hidden = true;
     return;
@@ -278,7 +332,8 @@ function renderResults() {
     city.textContent = c.city;
     const country = document.createElement('span');
     country.className = 'r-country';
-    country.textContent = c.country;
+    const abbr = displayAbbr(c);
+    country.textContent = abbr ? c.country + ' · ' + abbr : c.country;
     row.append(city, country);
     row.addEventListener('click', () => addZone(c));
     els.results.appendChild(row);
