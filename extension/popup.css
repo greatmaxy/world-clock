@@ -104,7 +104,8 @@ body {
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(31, 28, 24, 0.12);
   z-index: 20;
-  overflow: hidden;
+  max-height: 210px;
+  overflow-y: auto;
 }
 
 .result {

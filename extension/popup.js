@@ -1,44 +1,6 @@
 'use strict';
 
-// Static city catalog (from the design prototype).
-const CITIES = [
-  { city: 'Mumbai', country: 'India', tz: 'Asia/Kolkata' },
-  { city: 'Delhi', country: 'India', tz: 'Asia/Kolkata' },
-  { city: 'Bengaluru', country: 'India', tz: 'Asia/Kolkata' },
-  { city: 'San Francisco', country: 'USA', tz: 'America/Los_Angeles' },
-  { city: 'Los Angeles', country: 'USA', tz: 'America/Los_Angeles' },
-  { city: 'Seattle', country: 'USA', tz: 'America/Los_Angeles' },
-  { city: 'Denver', country: 'USA', tz: 'America/Denver' },
-  { city: 'Chicago', country: 'USA', tz: 'America/Chicago' },
-  { city: 'New York', country: 'USA', tz: 'America/New_York' },
-  { city: 'Toronto', country: 'Canada', tz: 'America/Toronto' },
-  { city: 'São Paulo', country: 'Brazil', tz: 'America/Sao_Paulo' },
-  { city: 'London', country: 'UK', tz: 'Europe/London' },
-  { city: 'Paris', country: 'France', tz: 'Europe/Paris' },
-  { city: 'Berlin', country: 'Germany', tz: 'Europe/Berlin' },
-  { city: 'Amsterdam', country: 'Netherlands', tz: 'Europe/Amsterdam' },
-  { city: 'Moscow', country: 'Russia', tz: 'Europe/Moscow' },
-  { city: 'Dubai', country: 'UAE', tz: 'Asia/Dubai' },
-  { city: 'Karachi', country: 'Pakistan', tz: 'Asia/Karachi' },
-  { city: 'Dhaka', country: 'Bangladesh', tz: 'Asia/Dhaka' },
-  { city: 'Singapore', country: 'Singapore', tz: 'Asia/Singapore' },
-  { city: 'Hong Kong', country: 'China', tz: 'Asia/Hong_Kong' },
-  { city: 'Shanghai', country: 'China', tz: 'Asia/Shanghai' },
-  { city: 'Seoul', country: 'South Korea', tz: 'Asia/Seoul' },
-  { city: 'Tokyo', country: 'Japan', tz: 'Asia/Tokyo' },
-  { city: 'Sydney', country: 'Australia', tz: 'Australia/Sydney' },
-  { city: 'Melbourne', country: 'Australia', tz: 'Australia/Melbourne' },
-  { city: 'Auckland', country: 'New Zealand', tz: 'Pacific/Auckland' },
-  { city: 'Honolulu', country: 'USA', tz: 'Pacific/Honolulu' },
-  { city: 'Anchorage', country: 'USA', tz: 'America/Anchorage' },
-  { city: 'Mexico City', country: 'Mexico', tz: 'America/Mexico_City' },
-  { city: 'Lagos', country: 'Nigeria', tz: 'Africa/Lagos' },
-  { city: 'Nairobi', country: 'Kenya', tz: 'Africa/Nairobi' },
-  { city: 'Johannesburg', country: 'South Africa', tz: 'Africa/Johannesburg' },
-  { city: 'Istanbul', country: 'Turkey', tz: 'Europe/Istanbul' },
-  { city: 'UTC', country: 'Coordinated Universal Time', tz: 'UTC' },
-  { city: 'GMT', country: 'Greenwich Mean Time', tz: 'Etc/GMT' }
-];
+// City catalog (CITIES) lives in cities.js, loaded before this script.
 
 const DEFAULT_ZONES = [
   { city: 'Mumbai', country: 'India', tz: 'Asia/Kolkata' },
@@ -311,7 +273,7 @@ function searchCatalog(q) {
     scored.push({ rank, c });
   }
   scored.sort((a, b) => a.rank - b.rank);
-  return scored.slice(0, 5).map((s) => s.c);
+  return scored.slice(0, 8).map((s) => s.c);
 }
 
 function renderResults() {

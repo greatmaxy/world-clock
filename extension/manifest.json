@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "World Clock",
   "description": "Saved time zones as live clocks in a toolbar popup. Search cities to add zones, toggle 12h/24h, switch list or tile view.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
