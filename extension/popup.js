@@ -78,10 +78,27 @@ function displayAbbr(entry) {
   return abbr === entry.city ? '' : abbr;
 }
 
+// Current UTC offset of a zone in minutes, e.g. 330 for Asia/Kolkata.
+// Parsed from Intl's "GMT+05:30" long-offset name — exact, no rounding.
+// Cached per popup open; offsets only change on DST boundaries.
+const offsetCache = new Map();
+function tzOffsetMin(tz, now) {
+  if (!offsetCache.has(tz)) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, timeZoneName: 'longOffset'
+    }).formatToParts(now);
+    const name = parts.find((p) => p.type === 'timeZoneName');
+    const m = name && name.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
+    const min = m
+      ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0))
+      : 0;
+    offsetCache.set(tz, min);
+  }
+  return offsetCache.get(tz);
+}
+
 function zoneOffsetMin(tz, now) {
-  const loc = new Date(now.toLocaleString('en-US', { timeZone: tz }));
-  const here = new Date(now.toLocaleString('en-US'));
-  return Math.round((loc - here) / 60000 / 5) * 5;
+  return tzOffsetMin(tz, now) + now.getTimezoneOffset();
 }
 
 function relLabel(diff) {
@@ -251,33 +268,145 @@ function addZone(city) {
   renderResults();
 }
 
-// Match against city, timezone abbreviation (UTC, IST, PDT…), country,
-// and the IANA zone id. City/abbreviation prefix matches rank first so
-// e.g. "GMT" surfaces the GMT entry above zones whose offset name
-// merely contains "GMT+…".
-function searchCatalog(q) {
-  const have = new Set(state.zones.map((z) => z.city));
-  const scored = [];
-  for (const c of CITIES) {
-    if (have.has(c.city)) continue;
-    const city = c.city.toLowerCase();
-    const abbr = tzAbbr(c.tz).toLowerCase();
-    const country = c.country.toLowerCase();
-    const iana = c.tz.toLowerCase().replace(/[_/]/g, ' ');
-    let rank;
-    if (city === q || abbr === q) rank = 0;
-    else if (city.startsWith(q) || abbr.startsWith(q)) rank = 1;
-    else if (city.includes(q) || abbr.includes(q)) rank = 2;
-    else if (country.includes(q) || iana.includes(q)) rank = 3;
-    else continue;
-    scored.push({ rank, c });
+// Fold a name for matching: lowercase, strip accents and apostrophes,
+// treat -, _, / and . as spaces. "São Paulo" → "sao paulo",
+// "Xi’an" → "xian", "America/Los_Angeles" → "america los angeles".
+function fold(str) {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’'`.]/g, '')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Search index over the city catalog, built once per popup open.
+let cityIndex = null;
+function getCityIndex() {
+  if (!cityIndex) {
+    cityIndex = CITIES.map((c) => ({
+      c,
+      names: [c.city, ...c.alt].map(fold),
+      country: fold(c.country),
+      iana: fold(c.tz)
+    }));
   }
-  scored.sort((a, b) => a.rank - b.rank);
-  return scored.slice(0, 8).map((s) => s.c);
+  return cityIndex;
+}
+
+// Every IANA zone the browser knows, as addable entries, for cities and
+// zones missing from the catalog (Pacific/Chatham, Australia/Eucla,
+// Asia/Kolkata by its zone name, …). Etc/* aliases are skipped: their
+// signs are inverted and UTC/GMT are already in the catalog.
+let ianaIndex = null;
+function getIanaIndex() {
+  if (!ianaIndex) {
+    let ids = [];
+    try { ids = Intl.supportedValuesOf('timeZone'); } catch (e) { /* older engines */ }
+    const known = new Set(getCityIndex().map((e) => e.c.tz + '|' + e.names[0]));
+    ianaIndex = [];
+    for (const id of ids) {
+      if (id.startsWith('Etc/') || !id.includes('/')) continue;
+      const label = id.slice(id.lastIndexOf('/') + 1).replace(/_/g, ' ');
+      const key = fold(label);
+      if (known.has(id + '|' + key)) continue;
+      ianaIndex.push({
+        c: { city: label, country: id, tz: id, pop: 0, alt: [], iana: true },
+        names: [key],
+        iana: fold(id)
+      });
+    }
+  }
+  return ianaIndex;
+}
+
+// "+5:30", "-8", "utc+1", "GMT-03:00", "utc 5.5" → offset in minutes, or
+// null when the query isn't an offset.
+function parseOffsetQuery(q) {
+  const m = q.match(/^(?:utc|gmt)?\s*([+\-−–])?\s*(\d{1,2})(?:(?::|\.)(\d{1,2}))?\s*h?$/);
+  if (!m || (!m[1] && !/^(utc|gmt)/.test(q))) return null;
+  const sign = m[1] === '-' || m[1] === '−' || m[1] === '–' ? -1 : 1;
+  const hours = Number(m[2]);
+  let mins = 0;
+  if (m[3] !== undefined) {
+    // "5.5" means five and a half hours; "5:30" and "5.30" mean 30 minutes.
+    mins = m[3].length === 1 && q.includes('.') ? Number(m[3]) * 6 : Number(m[3]);
+  }
+  if (hours > 14 || mins >= 60) return null;
+  return sign * (hours * 60 + mins);
+}
+
+const MAX_RESULTS = 8;
+const RANK = {
+  cityExact: 0, abbrExact: 1, cityPrefix: 2, abbrPrefix: 3,
+  cityWord: 4, cityIncludes: 5, countryOrIana: 6, ianaZone: 7
+};
+
+function rankEntry(entry, q) {
+  const { names } = entry;
+  if (names.some((n) => n === q)) return RANK.cityExact;
+  const abbr = tzAbbr(entry.c.tz).toLowerCase();
+  if (abbr === q) return RANK.abbrExact;
+  if (names.some((n) => n.startsWith(q))) return RANK.cityPrefix;
+  if (q.length >= 2 && abbr.startsWith(q)) return RANK.abbrPrefix;
+  if (names.some((n) => n.includes(' ' + q))) return RANK.cityWord;
+  if (q.length >= 3 && names.some((n) => n.includes(q))) return RANK.cityIncludes;
+  if (q.length >= 3 && ((entry.country && entry.country.includes(q)) || entry.iana.includes(q))) {
+    return RANK.countryOrIana;
+  }
+  return -1;
+}
+
+// Cities and zones matching a query. Name matches rank first, then
+// timezone abbreviation (IST, PDT), then country / zone id; ties are
+// broken by population so "Paris" finds France before Texas. Zones not in
+// the city catalog come last. An offset query ("+5:30") instead lists the
+// biggest cities currently at that offset.
+function searchCatalog(rawQuery) {
+  const q = fold(rawQuery);
+  if (!q) return [];
+  const have = new Set(state.zones.map((z) => z.tz + '|' + z.city));
+  const taken = (c) => have.has(c.tz + '|' + c.city);
+  const now = new Date();
+
+  const offset = parseOffsetQuery(rawQuery.trim().toLowerCase());
+  if (offset !== null) {
+    const atOffset = (list) => list
+      .filter((e) => !taken(e.c) && tzOffsetMin(e.c.tz, now) === offset)
+      .map((e) => e.c);
+    const cities = atOffset(getCityIndex()).sort((a, b) => b.pop - a.pop);
+    if (cities.length < MAX_RESULTS) cities.push(...atOffset(getIanaIndex()));
+    return cities.slice(0, MAX_RESULTS);
+  }
+
+  const scored = [];
+  for (const entry of getCityIndex()) {
+    if (taken(entry.c)) continue;
+    const rank = rankEntry(entry, q);
+    if (rank >= 0) scored.push({ rank, c: entry.c });
+  }
+  scored.sort((a, b) => a.rank - b.rank || b.c.pop - a.c.pop || a.c.city.localeCompare(b.c.city));
+  const out = scored.slice(0, MAX_RESULTS).map((s) => s.c);
+  if (out.length < MAX_RESULTS) {
+    const seenTz = new Set(out.map((c) => c.tz));
+    const zones = [];
+    for (const entry of getIanaIndex()) {
+      if (taken(entry.c) || seenTz.has(entry.c.tz)) continue;
+      const n = entry.names[0];
+      if (n.startsWith(q) || (q.length >= 3 && (n.includes(q) || entry.iana.includes(q)))) {
+        zones.push(entry.c);
+      }
+    }
+    zones.sort((a, b) => a.city.localeCompare(b.city));
+    out.push(...zones.slice(0, MAX_RESULTS - out.length));
+  }
+  return out;
 }
 
 function renderResults() {
-  const q = state.query.trim().toLowerCase();
+  const q = state.query.trim();
   els.results.textContent = '';
   if (!q) {
     els.results.hidden = true;

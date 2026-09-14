@@ -125,11 +125,17 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: #1f1c18;
+  white-space: nowrap;
 }
 
 .r-country {
   font-size: 10.5px;
   color: #97897a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
 }
 
 /* ---- List view ---- */

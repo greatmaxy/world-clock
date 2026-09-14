@@ -70,7 +70,15 @@ Flex space-between, 10.5px: left `Local · 4:32 PM` in `#97897a`; right `{n} zon
 Mumbai (Asia/Kolkata), San Francisco (America/Los_Angeles), New York (America/New_York), London (Europe/London), Tokyo (Asia/Tokyo), Sydney (Australia/Sydney).
 
 ### City catalog
-A static array of ~35 {city, country, tz} entries is embedded in the prototype's logic (see `Timezone Popup.dc.html`, `cities` array). Reuse it, or swap in a fuller dataset (e.g. all IANA zones with city labels).
+`extension/cities.js` is **generated** by `tools/build-cities.mjs` from the GeoNames `cities15000` dump (data © [GeoNames](https://www.geonames.org), CC BY 4.0): every city with population ≥ 100,000 plus every national capital, ~5,900 entries with IANA zones, populations and search aliases (Bombay → Mumbai, Saigon → Ho Chi Minh City, NYC, …). To refresh it:
+
+```
+curl -sSLO https://download.geonames.org/export/dump/cities15000.zip && unzip cities15000.zip
+curl -sSLO https://download.geonames.org/export/dump/countryInfo.txt
+node tools/build-cities.mjs cities15000.txt countryInfo.txt
+```
+
+Search also falls back to **every IANA zone the browser knows** (`Intl.supportedValuesOf('timeZone')`), so zones without a catalog city (Pacific/Chatham, Australia/Eucla, Pacific/Kiritimati…) are addable by name, and an **offset query** such as `+5:30`, `-8` or `UTC+1` lists the largest cities currently at that offset. Results are ranked name match → zone abbreviation → country / zone id, ties broken by population.
 
 ## Design Tokens
 Colors:
